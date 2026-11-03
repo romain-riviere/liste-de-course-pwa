@@ -69,20 +69,19 @@ nav button span{font-size:1.35rem}nav button.on{color:var(--pri);font-weight:700
 </head>
 <body>
 <header><div class="bar">
- <div class="top"><h1>Recettes & courses</h1><button class="ib" id="inst" hidden>Installer</button><button class="ib" id="share">Partager</button></div>
+ <div class="top"><h1>Recettes & courses</h1><button class="ib" id="sync" aria-label="Synchronisation" title="Synchronisation">☁️</button></div>
  <div class="prog"><i id="pb"></i></div><div class="sub" id="ps"></div>
 </div></header>
 <main>
  <section class="view on" id="v-rec">
-  <div class="tools"><button class="pri" data-act="new">＋ Nouvelle recette</button></div>
+  <div class="tools"><button class="pri" data-act="new">＋ Nouvelle recette</button><button id="noplan" title="Vider le menu" aria-label="Retirer toutes les recettes du menu">🗑️</button></div>
   <input class="field" id="r-q" type="search" placeholder="Filtrer par nom ou catégorie…" aria-label="Filtrer les recettes">
   <div id="r-list"></div>
  </section>
  <section class="view" id="v-crs">
   <div class="add2"><input id="c-in" list="dl" placeholder="Ajout rapide hors recette…" autocomplete="off" aria-label="Ajout rapide"><select id="c-ra" aria-label="Rayon"></select><button class="go" id="c-go">Ajouter</button></div>
   <div id="c-list"></div>
-  <div class="tools"><button id="uncheck">Tout décocher</button><button id="copy">Copier en texte</button><button id="noplan">Retirer toutes les recettes du menu</button></div>
-  <p class="sec">iPhone : Partager → « Sur l’écran d’accueil » pour installer l’application. Vos données restent sur cet appareil.</p>
+  <div class="tools"><button id="uncheck">Tout décocher</button><button id="copy">Copier en texte</button></div>
  </section>
  <section class="view" id="v-edit">
   <button class="back" data-act="back">← Mes recettes</button>
@@ -134,6 +133,8 @@ in:["🍛 Curry","🍛 Pâte de curry","🍛 Sauce tikka masala","🍛 Sauce kor
 };
 
 const T=[["origin","Origine",["France","Italie","Espagne & Portugal","Grèce","Europe de l’Est","Chine","Japon","Corée","Asie du Sud-Est","Inde","Maghreb","Moyen-Orient","Afrique","Mexique","Amérique du Sud","USA","Caraïbes"]],["protein","Protéine",["Bœuf","Veau","Porc","Volaille","Agneau","Poisson","Fruits de mer","Œufs","Légumineuses & tofu","Végétarien","Vegan"]],["season","Saison",["Printemps","Été","Automne","Hiver","Toute l’année"]],["type","Type de plat",["Entrée","Plat","Dessert","Soupe","Salade","Apéro","Petit-déjeuner","Goûter","Rapide","Batch cooking"]]];
+const EM={"France":"🇫🇷","Italie":"🇮🇹","Espagne & Portugal":"🇪🇸","Grèce":"🇬🇷","Europe de l’Est":"🥟","Chine":"🇨🇳","Japon":"🇯🇵","Corée":"🇰🇷","Asie du Sud-Est":"🍜","Inde":"🇮🇳","Maghreb":"🫓","Moyen-Orient":"🧆","Afrique":"🌍","Mexique":"🇲🇽","Amérique du Sud":"🦙","USA":"🇺🇸","Caraïbes":"🏝️","Bœuf":"🐄","Veau":"🐮","Porc":"🐖","Volaille":"🍗","Agneau":"🐑","Poisson":"🐟","Fruits de mer":"🦐","Œufs":"🥚","Légumineuses & tofu":"🫘","Végétarien":"🥕","Vegan":"🌱","Printemps":"🌸","Été":"☀️","Automne":"🍂","Hiver":"❄️","Toute l’année":"🗓️","Entrée":"🥗","Plat":"🍽️","Dessert":"🍰","Soupe":"🍲","Salade":"🥬","Apéro":"🥂","Petit-déjeuner":"🥐","Goûter":"🍪","Rapide":"⚡","Batch cooking":"🍱"};
+const em=v=>EM[v]||v;
 const U=["","g","kg","ml","cl","L","c. à café","c. à soupe","boîte","paquet","tranche","gousse","pincée","bouquet"];
 const $=s=>document.querySelector(s),LS="courses.v2";
 const P=s=>{const k=s.indexOf(" ");return{e:s.slice(0,k),n:s.slice(k+1)}};
@@ -143,6 +144,9 @@ const fq=n=>String(+(+n).toFixed(2)).replace(".",",");
 const step=u=>({g:50,ml:50,cl:10,kg:.5,L:.5}[u]||1);
 A.splice(A.findIndex(a=>a.id==="ep"),0,{id:"pt",n:"Pâtes, riz & féculents",e:"🍝",c:"#b5651d",i:PT});
 Object.entries(X).forEach(([k,v])=>A.find(a=>a.id===k).i.push(...v));
+{const RM=new Set(["Burger buns","Pain de mie américain","Cookies américains","Céréales américaines","Tortillas","Curry en poudre","Chai","Naan","Mangue","Pâte de tomate","Piment rouge en poudre","Piments verts","Pois chiches secs","Coriandre fraîche","Menthe fraîche","Feta grecque","Agneau halal","Thon","Fèves","Haricots frijoles","Yuca","Queso","Mélange fajitas","Épices","Plats traiteur","Plats cuisinés","Plats cuisinés surgelés","Sauce salade","Gâteau","Poulet yassa","Limonade artisanale","Ravioli frais"]);
+const RN={"Viande hachée":["🥩 Bœuf haché","🍖 Porc haché","🍖 Veau haché","🍖 Agneau haché","🦃 Dinde hachée"],"Viande à fajitas":["🍗 Poulet à fajitas","🥩 Bœuf à fajitas"],"Viande séchée":["🥩 Bœuf séché","🥩 Viande des Grisons"],"Poisson fumé":["🐟 Truite fumée","🐟 Maquereau fumé"],"Filets de poisson":["🐟 Filets de cabillaud surgelés","🐟 Filets de colin surgelés"],"Steaks":["🥩 Steaks de bœuf"],"Brochettes":["🍢 Brochettes de bœuf","🍢 Brochettes de poulet"],"Pâté":["🥩 Pâté de campagne"],"Salade":["🥬 Salade verte"],"Maquereaux":["🥫 Maquereaux en boîte"],"Raviolis":["🥫 Raviolis en boîte"],"Tarte":["🥧 Tarte aux pommes","🥧 Tarte au citron"]};
+A.forEach(a=>{a.i=a.i.flatMap(s=>{const n=P(s).n;return RM.has(n)?[]:RN[n]||[s]})})}
 {const pn=new Set(PT.map(s=>norm(P(s).n))),ep=A.find(a=>a.id==="ep");ep.i=ep.i.filter(s=>!pn.has(norm(P(s).n)))}
 A.forEach(a=>{const sn=new Set();a.i=a.i.filter(s=>{const k=norm(P(s).n);if(sn.has(k))return false;sn.add(k);return true})});
 const cat=[],seen=new Set();A.forEach(a=>a.i.forEach(s=>{const p=P(s),k=norm(p.n);if(seen.has(k))return;seen.add(k);cat.push({...p,a:a.id,k})}));
@@ -156,7 +160,25 @@ try{const o=JSON.parse(localStorage.getItem(LS)||"null");
  if(o)S={...S,...o};
  else{const v=JSON.parse(localStorage.getItem("courses.v1")||"null");
   if(v&&v.items&&v.items.length){S.recipes.push({id:"free",name:"Ajouts rapides",tags:[],plan:true,ings:v.items.map(i=>({name:i.name,e:i.e,a:i.a,qty:i.qty,unit:""}))});v.items.forEach(i=>{if(i.done)S.done[norm(i.name)]=1})}}}catch(e){}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const PK="courses.passcode";
+const api=(m,body)=>fetch("/api/recipes",{method:m,headers:{"x-passcode":localStorage.getItem(PK)||"","content-type":"application/json"},body:body&&JSON.stringify(body)});
+let pushT;
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.updatedAt=Date.now();persist();clearTimeout(pushT);pushT=setTimeout(push,800)};
+async function push(){
+ if(!localStorage.getItem(PK))return;
+ try{const r=await api("PUT",{recipes:S.recipes,updatedAt:S.updatedAt});
+  if(r.status===401){localStorage.removeItem(PK);toast("Code incorrect")}else if(!r.ok)toast("Sync impossible")}
+ catch(e){}}
+async function pull(){
+ if(!localStorage.getItem(PK))return;
+ try{const r=await api("GET");
+  if(r.status===401){localStorage.removeItem(PK);toast("Code incorrect");return}
+  if(!r.ok)return;
+  const d=await r.json();
+  if(d.updatedAt>(S.updatedAt||0)){S.recipes=d.recipes;S.updatedAt=d.updatedAt;persist();if(cur&&!rec(cur))cur=null;render();if(!cur)view("rec")}
+  else if((S.updatedAt||0)>d.updatedAt)push()}
+ catch(e){}}
 const rec=id=>S.recipes.find(r=>r.id===id);
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800)}
 function free(){let r=rec("free");if(!r){r={id:"free",name:"Ajouts rapides",tags:[],plan:true,ings:[]};S.recipes.push(r)}r.plan=true;return r}
@@ -173,7 +195,7 @@ function agg(){const m={};
 const qtxt=o=>Object.entries(o.u).map(([u,q])=>u?fq(q)+" "+u:q===1?"":"×"+fq(q)).filter(Boolean).join(" + ");
 function renderRec(){
  const q=norm($("#r-q").value),rs=S.recipes.filter(r=>!q||norm(r.name+" "+r.tags.map(t=>t.split(":")[1]).join(" ")).includes(q));
- $("#r-list").innerHTML=rs.length?rs.map(r=>`<div class="rayon"><button class="rh" data-act="open" data-id="${r.id}"><span>🍳</span><span>${esc(r.name||"Sans nom")}</span><span class="n">${r.ings.length} ingrédient${r.ings.length>1?"s":""} ▸</span></button>${r.tags.length?`<div class="tg">${r.tags.map(t=>`<span class="tag">${esc(t.split(":")[1])}</span>`).join("")}</div>`:""}<div class="rf"><label><input type="checkbox" data-act="plan" data-id="${r.id}"${r.plan?" checked":""}> Au menu (incluse dans les courses)</label><button class="sm" data-act="dup" data-id="${r.id}">Dupliquer</button><button class="sm" data-act="delr" data-id="${r.id}">Supprimer</button></div></div>`).join(""):`<div class="empty"><b>${S.recipes.length?"Aucun résultat":"Aucune recette"}</b>Une recette = un nom, des catégories, puis ses ingrédients.</div>`}
+ $("#r-list").innerHTML=rs.length?rs.map(r=>`<div class="rayon"><button class="rh" data-act="open" data-id="${r.id}"><span>🍳</span><span>${esc(r.name||"Sans nom")}</span><span class="n">${r.ings.length} ingrédient${r.ings.length>1?"s":""} ▸</span></button>${r.tags.length?`<div class="tg">${r.tags.map(t=>{const v=t.split(":")[1];return `<span class="tag" title="${esc(v)}">${em(v)}</span>`}).join("")}</div>`:""}<div class="rf"><label><input type="checkbox" data-act="plan" data-id="${r.id}"${r.plan?" checked":""}> Au menu (incluse dans les courses)</label><button class="sm" data-act="dup" data-id="${r.id}">Dupliquer</button><button class="sm" data-act="delr" data-id="${r.id}">Supprimer</button></div></div>`).join(""):`<div class="empty"><b>${S.recipes.length?"Aucun résultat":"Aucune recette"}</b>Une recette = un nom, des catégories, puis ses ingrédients.</div>`}
 function renderCrs(){
  const all=agg();let h="";
  A.forEach(a=>{const its=all.filter(i=>i.a===a.id).sort((x,y)=>(!!S.done[x.k]-!!S.done[y.k])||x.name.localeCompare(y.name));
@@ -186,7 +208,7 @@ function renderCrs(){
  $("#ps").textContent=all.length?`${d} sur ${all.length} dans le panier`+(d===all.length?" — c’est tout !":""):"Aucun ingrédient au menu"}
 function renderEdit(){
  const r=rec(cur);if(!r)return;
- $("#e-tags").innerHTML=T.map(([k,l,v])=>`<div class="sec">${l}</div><div class="chips">${v.map(x=>`<button class="chip${r.tags.includes(k+":"+x)?" in":""}" data-act="tag" data-t="${k}:${esc(x)}" aria-pressed="${r.tags.includes(k+":"+x)}">${esc(x)}</button>`).join("")}</div>`).join("");
+ $("#e-tags").innerHTML=T.map(([k,l,v])=>`<div class="sec">${l}</div><div class="chips">${v.map(x=>`<button class="chip${r.tags.includes(k+":"+x)?" in":""}" data-act="tag" data-t="${k}:${esc(x)}" aria-pressed="${r.tags.includes(k+":"+x)}" title="${esc(x)}" aria-label="${esc(x)}">${em(x)}</button>`).join("")}</div>`).join("");
  $("#e-tsum").textContent=r.tags.length?`(${r.tags.length})`:"";
  $("#e-ings").innerHTML=r.ings.length?r.ings.map((i,n)=>`<div class="row" style="${n?"":"border-top:0"}"><span class="nm">${i.e} ${esc(i.name)}</span><input class="qi" type="number" inputmode="decimal" min="0" step="any" value="${i.qty}" data-act="qty" data-n="${n}" aria-label="Quantité : ${esc(i.name)}"><select class="ui" data-act="unit" data-n="${n}" aria-label="Unité">${U.map(u=>`<option value="${esc(u)}"${u===i.unit?" selected":""}>${u||"unité"}</option>`).join("")}</select><button class="x" data-act="rm" data-n="${n}" aria-label="Retirer">✕</button></div>`).join(""):`<div class="empty">Aucun ingrédient pour l’instant.</div>`;
  $("#e-cats").innerHTML=A.filter(a=>a.i.length).map(a=>`<button class="chip${a.id===eg?" in":""}" data-act="grp" data-g="${a.id}">${a.e} ${esc(a.n)}</button>`).join("");
@@ -201,6 +223,7 @@ function closeEdit(){const r=rec(cur);if(r&&!r.name.trim()){if(!r.ings.length&&!
 const text=()=>{const all=agg();return A.map(a=>{const l=all.filter(i=>i.a===a.id&&!S.done[i.k]);return l.length?a.e+" "+a.n+"\n"+l.map(i=>"• "+i.name+(qtxt(i)?" — "+qtxt(i):"")).join("\n"):""}).filter(Boolean).join("\n\n")};
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-act]");
+ if(b&&["plan","qty","unit"].includes(b.dataset.act))return;
  if(b){const act=b.dataset.act,id=b.dataset.id,r=cur&&rec(cur);
   if(act==="new"){const n={id:"r"+Date.now().toString(36),name:"",tags:[],plan:true,ings:[]};S.recipes.push(n);save();openEdit(n.id,true);return}
   if(act==="open"){openEdit(id,false);return}
@@ -235,12 +258,15 @@ $("#uncheck").onclick=()=>{S.done={};save();render();toast("Articles décochés"
 $("#noplan").onclick=()=>{S.recipes.forEach(r=>r.plan=false);save();render();toast("Menu vidé")};
 const doCopy=async()=>{const t=text();if(!t)return toast("Rien à copier");try{await navigator.clipboard.writeText(t);toast("Liste copiée")}catch(e){toast("Copie impossible")}};
 $("#copy").onclick=doCopy;
-$("#share").onclick=async()=>{const t=text();if(!t)return toast("Rien à partager");if(navigator.share){try{await navigator.share({title:"Ma liste de courses",text:t})}catch(e){}}else doCopy()};
-let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("#inst").hidden=false});
-$("#inst").onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$("#inst").hidden=true};
-addEventListener("appinstalled",()=>{$("#inst").hidden=true});
+$("#sync").onclick=async()=>{
+ const has=localStorage.getItem(PK),v=prompt(has?"Code de synchronisation (vide = désactiver) :":"Code de synchronisation :",has||"");
+ if(v===null)return;
+ if(!v.trim()){localStorage.removeItem(PK);toast("Synchronisation désactivée");return}
+ localStorage.setItem(PK,v.trim());toast("Synchronisation…");await pull();
+ if(localStorage.getItem(PK)){await push();toast("Synchronisé")}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-render();
+render();pull();
 </script>
 </body>
 </html>
