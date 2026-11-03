@@ -32,5 +32,7 @@ Everything app-related is in a single `index.html` (inline `<style>` and one inl
 ### UI
 Three views (`#v-rec`, `#v-crs`, `#v-edit`) toggled by `view()`; bottom `<nav>` switches Recettes/Courses, edit view is entered via `openEdit()`/`closeEdit()`. Rendering is full `innerHTML` regeneration (`render()` → `renderRec/renderCrs/renderEdit`) with user content escaped via `esc()`. Interaction uses event delegation: a single document `click` handler dispatches on `data-act` attributes, and a `change` handler covers plan/qty/unit inputs (the click handler must ignore those three, otherwise its re-render resets the input before `change` fires). New actions = add a `data-act` in a template string and a branch in those handlers.
 
+**Reserved id:** never use `id="nl-badge-frame"` for any element. `index.html` has a CSS rule `#nl-badge-frame{display:none!important}` that hides Netlify's injected "Powered by Netlify" badge iframe, so any element with that id would be hidden too.
+
 ### Service worker / PWA
 `sw.js` is network-first with cache fallback (falls back to cached `index.html`). Cache name is `V="courses-v3"` and the precache list `F` is hard-coded. When adding a new static asset, add it to `F`; bump `V` if cached assets need to be invalidated. `netlify.toml` serves `/sw.js` with `no-cache` so updates are picked up, and sets the manifest content type.
