@@ -1,0 +1,8 @@
+export interface Ingredient { name: string; e: string; a: string; qty: number; unit: string }
+export interface Recipe { id: string; name: string; tags: string[]; plan: boolean; ings: Ingredient[] }
+export interface AppState {
+  recipes: Recipe[];
+  done: Record<string, boolean>;
+  open: Record<string, boolean>;
+  updatedAt: number;
+}

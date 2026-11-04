@@ -6,33 +6,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 French-language recipe + shopping-list PWA ("Mes recettes & courses"). Users create recipes, add ingredients, mark recipes "Au menu", and get an aggregated shopping list sorted by supermarket aisle (rayon). Works offline; data lives in `localStorage` and recipes are optionally synced to Netlify Blobs.
 
+Stack: React 19 + TypeScript + Vite, `vite-plugin-pwa` for the service worker/manifest, one Netlify Function for sync.
+
 ## Commands
 
-No build step, linter, or test suite. The only dependency is `@netlify/blobs` (used by the function). Static files are published from the repo root by Netlify. To run locally with the API, use `netlify dev` (needs `APP_PASSCODE` set); for the front end alone, serve the directory over HTTP (service workers don't work on `file://`), e.g. `python3 -m http.server 8000`.
+- `npm run dev` — Vite dev server (front end only; `/api` is not served).
+- `npm run build` — `tsc --noEmit` then `vite build` into `dist/` (what Netlify publishes).
+- `npm run preview` — serve the production build locally (use this to test the service worker).
+- `npm run typecheck` — type check only.
+- `netlify dev` — run with the API function (needs `APP_PASSCODE` set).
+
+No linter or test suite.
 
 ## Recipe sync (Netlify Blobs)
 
-`netlify/functions/recipes.mjs` serves `/api/recipes` (GET/PUT), storing `{recipes, updatedAt}` under key `recipes` in the `courses` blob store. Every request must send header `x-passcode` equal to the `APP_PASSCODE` env var (set it in the Netlify site settings). In `index.html`, `save()` stamps `S.updatedAt` and debounces `push()`; `pull()` runs on load and when the tab becomes visible, last-write-wins on `updatedAt`. The passcode is stored in `localStorage["courses.passcode"]` and set via the ☁️ header button; without it, sync is off. Only recipes are synced (not `done`/`open`). `sw.js` bypasses `/api/` requests.
+`netlify/functions/recipes.mjs` serves `/api/recipes` (GET/PUT), storing `{recipes, updatedAt}` under key `recipes` in the `courses` blob store. Every request must send header `x-passcode` equal to the `APP_PASSCODE` env var (set it in the Netlify site settings). The payload shape must stay compatible with data already stored in Blobs.
+
+Client side: `src/state/sync.ts` (fetch helpers) and `src/state/store.tsx` (orchestration). Any change that bumps `state.updatedAt` schedules a debounced (800 ms) push; `pull()` runs on load and when the tab becomes visible, last-write-wins on `updatedAt`. Only recipe changes bump `updatedAt` (checking items, folding aisles don't push). The passcode is stored in `localStorage["courses.passcode"]` and set via the ☁️ header button (`SyncDialog`); without it, sync is off. Only recipes are synced (not `done`/`open`).
 
 ## Architecture
 
-Everything app-related is in a single `index.html` (inline `<style>` and one inline `<script>`, minified-style code, no framework, no modules). Other files: `sw.js` (service worker), `manifest.webmanifest`, icons.
+```
+src/
+  main.tsx, App.tsx          entry, view switching (rec | crs, plus editor overlay state)
+  styles.css                 all CSS (no CSS-in-JS)
+  data/raw.ts                raw aisle/ingredient data lines (long, edit sparingly)
+  data/aisles.ts             builds AISLES + CATALOGUE from raw.ts (merge PT/X, RM/RN cleanup, dedupe), guess()
+  data/tags.ts               T (tag taxonomy), EM/em() emojis, U (units), tagValue()
+  lib/                       pure helpers: text.ts (norm, fq, step), shopping.ts (aggregate/qtxt/toText), ingredients.ts (addIngredient)
+  state/                     types.ts, reducer.ts (all mutations), storage.ts (localStorage + migration), sync.ts, store.tsx (context, persistence, sync, toast)
+  components/                Header, BottomNav, RecipeList, RecipeEditor, ShoppingList, QuickAdd, SyncDialog, Dialog, Toast
+```
 
-### Data model (inside `index.html` script)
-- `A` — aisle catalogue: `{id, n (name), e (emoji), c (color), i: ["🍎 Pommes", ...]}`. Ingredient strings are `"<emoji> <name>"` and parsed by `P()`. `PT` (pasta/rice/starches) and `X` (extra items per aisle id) are merged into `A` at load time; the `pt` aisle is spliced in before `ep`, and items are de-duplicated by normalized name (pasta items are removed from `ep`). `dv` ("Divers") is the last aisle and the fallback.
-- `cat` — flat, de-duplicated autocomplete catalogue derived from `A`; `guess(name)` maps a free-typed ingredient to an aisle/emoji (exact then substring match on `norm()`ed names).
-- A cleanup block after the merge (`RM` removals, `RN` renames into specific items) prunes duplicates/vague entries; edit those sets rather than the long data lines.
-- `T` — recipe tag taxonomy; tags are stored as `"category:value"` strings. Chips and tags display emojis via `EM`/`em()`, but the stored value stays the French label. `U` — unit list.
-- State `S = {recipes, done, open}` persisted to `localStorage["courses.v2"]` by `save()`. Recipe: `{id, name, tags, plan, ings:[{name,e,a,qty,unit}]}`. `S.done` is keyed by the **normalized ingredient name** (not recipe-specific), `S.open` stores collapsed aisles. A one-time migration from `courses.v1` creates the special recipe with id `"free"` ("Ajouts rapides"), which also backs the quick-add box on the Courses tab (`free()`).
-- If you change the persisted shape, bump/migrate the `LS` key like the v1→v2 path does.
+### Data model
+- `AISLES` — `{id, n (name), e (emoji), c (color), i: ["🍎 Pommes", ...]}`. Ingredient strings are `"<emoji> <name>"`, parsed by `parseItem()`. `data/aisles.ts` splices the `pt` aisle before `ep`, merges `X` extras, applies the `RM` removals / `RN` renames (edit those sets rather than the long data lines), removes pasta items from `ep`, and de-duplicates by normalized name. `dv` ("Divers") is last and is the fallback.
+- `CATALOGUE` — flat, de-duplicated autocomplete list; `guess(name)` maps a free-typed ingredient to an aisle/emoji (exact then substring match on `norm()`ed names).
+- Tags are stored as `"category:value"` strings; chips display emojis via `em()`, but the stored value stays the French label.
+- State `AppState = {recipes, done, open, updatedAt}` persisted to `localStorage["courses.v2"]`. Recipe: `{id, name, tags, plan, ings:[{name,e,a,qty,unit}]}`. `done` is keyed by the **normalized ingredient name** (not recipe-specific); `open` stores collapsed aisles. The special recipe with id `"free"` ("Ajouts rapides") backs the quick-add box on the Courses tab and is created on demand by the reducer (also by the one-time `courses.v1` migration in `storage.ts`).
+- If you change the persisted shape, bump the `LS` key and add a migration like the v1→v2 path.
 
-### Shopping list
-`agg()` merges ingredients of all recipes with `plan: true` by `norm(name)`, summing quantities **per unit** (so "200 g + 2 boîte" stay separate); `qtxt()` formats them. `renderCrs()` groups by aisle in `A` order; `text()` builds the shareable plain-text list (unchecked items only).
+### State and UI
+All state changes go through `reducer.ts` actions (`useStore().dispatch`). The reducer stamps `updatedAt` when `recipes` changes (except for `remote` replacements). Toasts come from `useStore().notify`; `addIng()` in the store wraps the `addIngredient` action so it can toast (merging an existing ingredient bumps its qty by `step(unit)`; pasta defaults to 250 g, drinks to 1 L). The shopping list is derived: `aggregate()` merges ingredients of all recipes with `plan: true` by `norm(name)`, summing quantities **per unit** (so "200 g + 2 boîte" stay separate). React escapes content, so never use `dangerouslySetInnerHTML` with user input.
 
-### UI
-Three views (`#v-rec`, `#v-crs`, `#v-edit`) toggled by `view()`; bottom `<nav>` switches Recettes/Courses, edit view is entered via `openEdit()`/`closeEdit()`. Rendering is full `innerHTML` regeneration (`render()` → `renderRec/renderCrs/renderEdit`) with user content escaped via `esc()`. Interaction uses event delegation: a single document `click` handler dispatches on `data-act` attributes, and a `change` handler covers plan/qty/unit inputs (the click handler must ignore those three, otherwise its re-render resets the input before `change` fires). New actions = add a `data-act` in a template string and a branch in those handlers.
+### PWA
+`vite-plugin-pwa` (`vite.config.ts`) generates `sw.js` and `manifest.webmanifest` at build time (Workbox precache, `registerType: "autoUpdate"`, `/api/` excluded from the navigation fallback). Icons live in `public/`. `netlify.toml` builds with `npm run build`, publishes `dist/`, and serves `/sw.js` with `no-cache`.
 
-**Reserved id:** never use `id="nl-badge-frame"` for any element. `index.html` has a CSS rule `#nl-badge-frame{display:none!important}` that hides Netlify's injected "Powered by Netlify" badge iframe, so any element with that id would be hidden too.
-
-### Service worker / PWA
-`sw.js` is network-first with cache fallback (falls back to cached `index.html`). Cache name is `V="courses-v3"` and the precache list `F` is hard-coded. When adding a new static asset, add it to `F`; bump `V` if cached assets need to be invalidated. `netlify.toml` serves `/sw.js` with `no-cache` so updates are picked up, and sets the manifest content type.
+**Reserved id:** never use `id="nl-badge-frame"` for any element. `src/styles.css` has a rule `#nl-badge-frame{display:none!important}` that hides Netlify's injected "Powered by Netlify" badge iframe, so any element with that id would be hidden too.
