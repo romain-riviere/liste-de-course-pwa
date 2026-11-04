@@ -8,7 +8,7 @@ import { Toast } from "./components/Toast";
 import { useStore } from "./state/store";
 
 export default function App() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, notify } = useStore();
   const [view, setView] = useState<View>("rec");
   const [edit, setEdit] = useState<{ id: string; isNew: boolean } | null>(null);
 
@@ -27,7 +27,12 @@ export default function App() {
       <Header />
       <main>
         {edit ? (
-          <RecipeEditor key={edit.id} id={edit.id} isNew={edit.isNew} onBack={() => { close(); scrollTo(0, 0); }} />
+          <RecipeEditor key={edit.id} id={edit.id} isNew={edit.isNew} onSave={() => {
+            const r = state.recipes.find((x) => x.id === edit.id);
+            if (r && (r.name.trim() || r.ings.length || r.tags.length)) notify("Recette enregistrée");
+            close();
+            scrollTo(0, 0);
+          }} />
         ) : view === "rec" ? (
           <RecipeList onOpen={(id, isNew) => { setEdit({ id, isNew }); scrollTo(0, 0); }} />
         ) : (

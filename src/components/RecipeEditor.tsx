@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { AISLES, aisleOf } from "../data/aisles";
-import { T, U, em } from "../data/tags";
+import { T, U, em, tagValue } from "../data/tags";
 import { search } from "../lib/search";
 import { norm, searchKey } from "../lib/text";
 import { IngredientAdd } from "./QuickAdd";
@@ -9,11 +9,11 @@ import { useStore } from "../state/store";
 export function RecipeEditor({
   id,
   isNew,
-  onBack,
+  onSave,
 }: {
   id: string;
   isNew: boolean;
-  onBack: () => void;
+  onSave: () => void;
 }) {
   const { state, dispatch, addIng } = useStore();
   const r = state.recipes.find((x) => x.id === id);
@@ -35,20 +35,22 @@ export function RecipeEditor({
 
   return (
     <>
-      <button className="back" onClick={onBack}>
-        ← Mes recettes
-      </button>
-      <input
-        ref={nameRef}
-        className="field"
-        autoFocus={isNew}
-        placeholder="Nom de la recette"
-        aria-label="Nom de la recette"
-        value={r.name}
-        onChange={(e) =>
-          dispatch({ type: "renameRecipe", id, name: e.target.value })
-        }
-      />
+      <div className="editbar">
+        <input
+          ref={nameRef}
+          className="field"
+          autoFocus={isNew}
+          placeholder="Nom de la recette"
+          aria-label="Nom de la recette"
+          value={r.name}
+          onChange={(e) =>
+            dispatch({ type: "renameRecipe", id, name: e.target.value })
+          }
+        />
+        <button className="pri save" onClick={onSave}>
+          ✓ Enregistrer
+        </button>
+      </div>
       <details
         className="rayon"
         open={tagsOpen}
@@ -91,6 +93,15 @@ export function RecipeEditor({
           </button>
         </div>
       </details>
+      {!tagsOpen && r.tags.length > 0 && (
+        <div className="sel" aria-label="Catégories sélectionnées">
+          {r.tags.map((t) => (
+            <span className="sel-tag" key={t}>
+              <span className="em">{em(tagValue(t))}</span> {tagValue(t)}
+            </span>
+          ))}
+        </div>
+      )}
       <p className="sec">Ingrédients de la recette</p>
       <div className="rayon">
         {r.ings.length ? (

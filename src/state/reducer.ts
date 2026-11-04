@@ -1,5 +1,4 @@
 import { addIngredient } from "../lib/ingredients";
-import { newId } from "../lib/text";
 import { MAX_PERSONS, normalizeRecipes } from "./storage";
 import type { AppState, Ingredient, Recipe } from "./types";
 

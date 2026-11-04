@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { em, tagValue } from "../data/tags";
+import { T, em, tagValue } from "../data/tags";
 import { newId, norm } from "../lib/text";
 import { MAX_PERSONS } from "../state/storage";
 import { useStore } from "../state/store";
@@ -11,10 +11,12 @@ export function RecipeList({
 }) {
   const { state, dispatch, notify } = useStore();
   const [q, setQ] = useState("");
+  const [tag, setTag] = useState("");
   const nq = norm(q);
   const rs = state.recipes.filter(
     (r) =>
-      !nq || norm(r.name + " " + r.tags.map(tagValue).join(" ")).includes(nq),
+      (!tag || r.tags.includes(tag)) &&
+      (!nq || norm(r.name + " " + r.tags.map(tagValue).join(" ")).includes(nq)),
   );
   return (
     <>
@@ -40,14 +42,31 @@ export function RecipeList({
           🗑️
         </button>
       </div>
-      <input
-        className="field"
-        type="search"
-        placeholder="Filtrer par nom ou catégorie…"
-        aria-label="Filtrer les recettes"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
+      <div className="filters">
+        <input
+          type="search"
+          placeholder="Filtrer par nom…"
+          aria-label="Filtrer les recettes"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <select
+          value={tag}
+          onChange={(e) => setTag(e.target.value)}
+          aria-label="Filtrer par catégorie"
+        >
+          <option value="">Toutes les catégories</option>
+          {T.map(([k, l, vs]) => (
+            <optgroup key={k} label={l}>
+              {vs.map((x) => (
+                <option key={x} value={k + ":" + x}>
+                  {em(x)} {x}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
       <div className="list">
         {rs.length ? (
           rs.map((r) => (

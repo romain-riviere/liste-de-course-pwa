@@ -31,7 +31,7 @@ export function ShoppingList() {
             {open && its.map((i) => (
               <div className={"row" + (state.done[i.k] ? " done" : "")} key={i.k}>
                 <button className="chk" aria-label={"Cocher " + i.name} onClick={() => dispatch({ type: "toggleDone", key: i.k })}>✓</button>
-                <button className="nm" onClick={() => dispatch({ type: "toggleDone", key: i.k })}><span className="em">{i.e}</span> {i.name}<small>{i.rs.join(", ")}</small></button>
+                <button className="nm" onClick={() => dispatch({ type: "toggleDone", key: i.k })}><span className="nl"><span className="em">{i.e}</span> {i.name}</span><small>{i.rs.join(", ")}</small></button>
                 <span className="qt">{qtxt(i)}</span>
               </div>
             ))}

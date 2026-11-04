@@ -1,5 +1,4 @@
 import { useState, type Ref } from "react";
-import { AISLES } from "../data/aisles";
 import { Combobox } from "./Combobox";
 
 export function IngredientAdd({
@@ -17,15 +16,10 @@ export function IngredientAdd({
   onAdd: (name: string, aisle: string, emoji?: string) => void;
   inputRef?: Ref<HTMLInputElement>;
 }) {
-  const [a, setA] = useState("");
-  const reset = () => {
-    onValue("");
-    setA("");
-  };
   const submit = () => {
     if (!value.trim()) return;
-    onAdd(value, a);
-    reset();
+    onAdd(value, "");
+    onValue("");
   };
   return (
     <div className="add2">
@@ -37,18 +31,10 @@ export function IngredientAdd({
         label={label}
         onSubmit={submit}
         onPick={(c) => {
-          onAdd(c.n, a || c.a, c.e);
-          reset();
+          onAdd(c.n, c.a, c.e);
+          onValue("");
         }}
       />
-      <select value={a} onChange={(e) => setA(e.target.value)} aria-label="Rayon">
-        <option value="">Rayon auto</option>
-        {AISLES.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.e} {x.n}
-          </option>
-        ))}
-      </select>
       <button className="go" onClick={submit}>
         Ajouter
       </button>
