@@ -10,11 +10,11 @@ export interface AggItem {
 
 export function aggregate(recipes: AppState["recipes"]): AggItem[] {
   const m: Record<string, AggItem> = {};
-  recipes.filter((r) => r.plan).forEach((r) =>
+  recipes.filter((r) => r.persons > 0).forEach((r) =>
     r.ings.forEach((i: Ingredient) => {
       const k = norm(i.name);
       const o = (m[k] ||= { k, name: i.name, e: i.e, a: i.a, u: {}, rs: [] });
-      o.u[i.unit] = (o.u[i.unit] || 0) + i.qty;
+      o.u[i.unit] = (o.u[i.unit] || 0) + i.qty * r.persons;
       if (!o.rs.includes(r.name)) o.rs.push(r.name);
     }),
   );

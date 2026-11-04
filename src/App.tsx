@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { CATALOGUE } from "./data/aisles";
 import { BottomNav, type View } from "./components/BottomNav";
 import { Header } from "./components/Header";
 import { RecipeEditor } from "./components/RecipeEditor";
@@ -35,7 +34,6 @@ export default function App() {
           <ShoppingList />
         )}
       </main>
-      <datalist id="dl">{CATALOGUE.map((c) => <option key={c.k} value={c.n} />)}</datalist>
       <BottomNav view={view} onChange={go} />
       <Toast />
     </>

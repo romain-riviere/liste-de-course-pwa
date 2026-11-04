@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-French-language recipe + shopping-list PWA ("Mes recettes & courses"). Users create recipes, add ingredients, mark recipes "Au menu", and get an aggregated shopping list sorted by supermarket aisle (rayon). Works offline; data lives in `localStorage` and recipes are optionally synced to Netlify Blobs.
+French-language recipe + shopping-list PWA ("Mes recettes & courses"). Users create recipes, add ingredients, set a number of persons per recipe, and get an aggregated shopping list sorted by supermarket aisle (rayon). Works offline; data lives in `localStorage` and recipes are optionally synced to Netlify Blobs.
 
 Stack: React 19 + TypeScript + Vite, `vite-plugin-pwa` for the service worker/manifest, one Netlify Function for sync.
 
@@ -42,11 +42,12 @@ src/
 - `AISLES` — `{id, n (name), e (emoji), c (color), i: ["🍎 Pommes", ...]}`. Ingredient strings are `"<emoji> <name>"`, parsed by `parseItem()`. `data/aisles.ts` splices the `pt` aisle before `ep`, merges `X` extras, applies the `RM` removals / `RN` renames (edit those sets rather than the long data lines), removes pasta items from `ep`, and de-duplicates by normalized name. `dv` ("Divers") is last and is the fallback.
 - `CATALOGUE` — flat, de-duplicated autocomplete list; `guess(name)` maps a free-typed ingredient to an aisle/emoji (exact then substring match on `norm()`ed names).
 - Tags are stored as `"category:value"` strings; chips display emojis via `em()`, but the stored value stays the French label.
-- State `AppState = {recipes, done, open, updatedAt}` persisted to `localStorage["courses.v2"]`. Recipe: `{id, name, tags, plan, ings:[{name,e,a,qty,unit}]}`. `done` is keyed by the **normalized ingredient name** (not recipe-specific); `open` stores collapsed aisles. The special recipe with id `"free"` ("Ajouts rapides") backs the quick-add box on the Courses tab and is created on demand by the reducer (also by the one-time `courses.v1` migration in `storage.ts`).
+- State `AppState = {recipes, done, open, updatedAt}` persisted to `localStorage["courses.v2"]`. Recipe: `{id, name, tags, persons, ings:[{name,e,a,qty,unit}]}`. `done` is keyed by the **normalized ingredient name** (not recipe-specific); `open` stores collapsed aisles. The special recipe with id `"free"` ("Ajouts rapides") backs the quick-add box on the Courses tab and is created on demand by the reducer (also by the one-time `courses.v1` migration in `storage.ts`).
+- Recipes are written for **1 person**; `persons` (0–99, 0 = not on the menu) multiplies quantities in the shopping list only (stored quantities are never scaled). `normalizeRecipes()` in `storage.ts` migrates the old `plan: boolean` (true → 1, false → 0) for both localStorage and data pulled from Netlify Blobs.
 - If you change the persisted shape, bump the `LS` key and add a migration like the v1→v2 path.
 
 ### State and UI
-All state changes go through `reducer.ts` actions (`useStore().dispatch`). The reducer stamps `updatedAt` when `recipes` changes (except for `remote` replacements). Toasts come from `useStore().notify`; `addIng()` in the store wraps the `addIngredient` action so it can toast (merging an existing ingredient bumps its qty by `step(unit)`; pasta defaults to 250 g, drinks to 1 L). The shopping list is derived: `aggregate()` merges ingredients of all recipes with `plan: true` by `norm(name)`, summing quantities **per unit** (so "200 g + 2 boîte" stay separate). React escapes content, so never use `dangerouslySetInnerHTML` with user input.
+All state changes go through `reducer.ts` actions (`useStore().dispatch`). The reducer stamps `updatedAt` when `recipes` changes (except for `remote` replacements). Toasts come from `useStore().notify`; `addIng()` in the store wraps the `addIngredient` action so it can toast (merging an existing ingredient bumps its qty by `step(unit)`; pasta defaults to 250 g, drinks to 1 L). The shopping list is derived: `aggregate()` merges ingredients of all recipes with `persons > 0` by `norm(name)`, summing `qty × persons` **per unit** (so "200 g + 2 boîte" stay separate). React escapes content, so never use `dangerouslySetInnerHTML` with user input.
 
 ### PWA
 `vite-plugin-pwa` (`vite.config.ts`) generates `sw.js` and `manifest.webmanifest` at build time (Workbox precache, `registerType: "autoUpdate"`, `/api/` excluded from the navigation fallback). Icons live in `public/`. `netlify.toml` builds with `npm run build`, publishes `dist/`, and serves `/sw.js` with `no-cache`.

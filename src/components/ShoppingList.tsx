@@ -18,7 +18,8 @@ export function ShoppingList() {
   })).filter((g) => g.its.length);
   return (
     <>
-      <QuickAdd placeholder="Ajout rapide hors recette…" label="Ajout rapide" onAdd={(n, a) => addIng("free", n, null, a)} />
+      <QuickAdd placeholder="Ajout rapide hors recette…" label="Ajout rapide" onAdd={(n, a, e) => addIng("free", n, e ?? null, a)} />
+      <div className="list">
       {groups.length ? groups.map(({ a, its }) => {
         const open = !state.open[a.id];
         const left = its.filter((i) => !state.done[i.k]).length;
@@ -30,15 +31,16 @@ export function ShoppingList() {
             {open && its.map((i) => (
               <div className={"row" + (state.done[i.k] ? " done" : "")} key={i.k}>
                 <button className="chk" aria-label={"Cocher " + i.name} onClick={() => dispatch({ type: "toggleDone", key: i.k })}>✓</button>
-                <button className="nm" onClick={() => dispatch({ type: "toggleDone", key: i.k })}>{i.e} {i.name}<small>{i.rs.join(", ")}</small></button>
+                <button className="nm" onClick={() => dispatch({ type: "toggleDone", key: i.k })}><span className="em">{i.e}</span> {i.name}<small>{i.rs.join(", ")}</small></button>
                 <span className="qt">{qtxt(i)}</span>
               </div>
             ))}
           </div>
         );
       }) : (
-        <div className="empty"><b>Aucun ingrédient à acheter</b>Ajoutez des ingrédients à vos recettes et cochez « Au menu ».</div>
+        <div className="empty"><b>Aucun ingrédient à acheter</b>Ajoutez des ingrédients à vos recettes et choisissez un nombre de personnes sur vos recettes.</div>
       )}
+      </div>
       <div className="tools">
         <button onClick={() => { dispatch({ type: "uncheckAll" }); notify("Articles décochés"); }}>Tout décocher</button>
         <button onClick={copy}>Copier en texte</button>

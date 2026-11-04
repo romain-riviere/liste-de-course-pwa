@@ -1,5 +1,6 @@
 import { addIngredient } from "../lib/ingredients";
 import { newId } from "../lib/text";
+import { MAX_PERSONS, normalizeRecipes } from "./storage";
 import type { AppState, Ingredient, Recipe } from "./types";
 
 export type Action =
@@ -7,8 +8,7 @@ export type Action =
   | { type: "renameRecipe"; id: string; name: string }
   | { type: "finishEdit"; id: string }
   | { type: "deleteRecipe"; id: string }
-  | { type: "duplicateRecipe"; id: string }
-  | { type: "togglePlan"; id: string; plan: boolean }
+  | { type: "setPersons"; id: string; persons: number }
   | { type: "clearPlan" }
   | { type: "toggleTag"; id: string; tag: string }
   | { type: "addIngredient"; id: string; name: string; e?: string | null; a?: string | null }
@@ -25,7 +25,7 @@ const mapRecipe = (s: AppState, id: string, f: (r: Recipe) => Recipe): Recipe[] 
 function apply(s: AppState, a: Action): AppState {
   switch (a.type) {
     case "newRecipe":
-      return { ...s, recipes: [...s.recipes, { id: a.id, name: "", tags: [], plan: true, ings: [] }] };
+      return { ...s, recipes: [...s.recipes, { id: a.id, name: "", tags: [], persons: 1, ings: [] }] };
     case "renameRecipe":
       return { ...s, recipes: mapRecipe(s, a.id, (r) => ({ ...r, name: a.name })) };
     case "finishEdit": {
@@ -36,15 +36,10 @@ function apply(s: AppState, a: Action): AppState {
     }
     case "deleteRecipe":
       return { ...s, recipes: s.recipes.filter((r) => r.id !== a.id) };
-    case "duplicateRecipe": {
-      const o = s.recipes.find((r) => r.id === a.id);
-      if (!o) return s;
-      return { ...s, recipes: [...s.recipes, { ...structuredClone(o), id: newId(), name: o.name + " (copie)" }] };
-    }
-    case "togglePlan":
-      return { ...s, recipes: mapRecipe(s, a.id, (r) => ({ ...r, plan: a.plan })) };
+    case "setPersons":
+      return { ...s, recipes: mapRecipe(s, a.id, (r) => ({ ...r, persons: Math.min(MAX_PERSONS, Math.max(0, a.persons)) })) };
     case "clearPlan":
-      return { ...s, recipes: s.recipes.map((r) => ({ ...r, plan: false })) };
+      return { ...s, recipes: s.recipes.map((r) => ({ ...r, persons: 0 })) };
     case "toggleTag":
       return {
         ...s,
@@ -55,13 +50,13 @@ function apply(s: AppState, a: Action): AppState {
       };
     case "addIngredient": {
       if (a.id === "free" && !s.recipes.some((r) => r.id === "free")) {
-        s = { ...s, recipes: [...s.recipes, { id: "free", name: "Ajouts rapides", tags: [], plan: true, ings: [] }] };
+        s = { ...s, recipes: [...s.recipes, { id: "free", name: "Ajouts rapides", tags: [], persons: 1, ings: [] }] };
       }
       const r = s.recipes.find((x) => x.id === a.id);
       if (!r) return s;
       const res = addIngredient(r.ings, a.name, a.e, a.a);
       if (!res) return s;
-      return { ...s, recipes: mapRecipe(s, a.id, (x) => ({ ...x, ings: res.ings, plan: a.id === "free" ? true : x.plan })) };
+      return { ...s, recipes: mapRecipe(s, a.id, (x) => ({ ...x, ings: res.ings, persons: a.id === "free" && x.persons < 1 ? 1 : x.persons })) };
     }
     case "setIngredient":
       return {
@@ -77,7 +72,7 @@ function apply(s: AppState, a: Action): AppState {
     case "toggleAisle":
       return { ...s, open: { ...s.open, [a.id]: !s.open[a.id] } };
     case "remote":
-      return { ...s, recipes: a.recipes, updatedAt: a.updatedAt };
+      return { ...s, recipes: normalizeRecipes(a.recipes), updatedAt: a.updatedAt };
   }
 }
 
