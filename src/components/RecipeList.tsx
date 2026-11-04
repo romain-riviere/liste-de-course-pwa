@@ -39,7 +39,7 @@ export function RecipeList({
             notify("Menu vidé");
           }}
         >
-          🗑️
+          Vider le menu
         </button>
       </div>
       <div className="filters">
@@ -132,13 +132,6 @@ export function RecipeList({
                     +
                   </button>
                 </div>
-                <button
-                  className="sm"
-                  onClick={() => {
-                    if (confirm("Supprimer cette recette ?"))
-                      dispatch({ type: "deleteRecipe", id: r.id });
-                  }}
-                ></button>
               </div>
             </div>
           ))

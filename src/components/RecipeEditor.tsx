@@ -15,7 +15,7 @@ export function RecipeEditor({
   isNew: boolean;
   onSave: () => void;
 }) {
-  const { state, dispatch, addIng } = useStore();
+  const { state, dispatch, addIng, notify } = useStore();
   const r = state.recipes.find((x) => x.id === id);
   const [group, setGroup] = useState("fl");
   const [q, setQ] = useState("");
@@ -49,6 +49,19 @@ export function RecipeEditor({
         />
         <button className="pri save" onClick={onSave}>
           ✓ Enregistrer
+        </button>
+        <button
+          className="del"
+          title="Supprimer la recette"
+          aria-label="Supprimer la recette"
+          onClick={() => {
+            if (confirm("Supprimer cette recette ?")) {
+              dispatch({ type: "deleteRecipe", id });
+              notify("Recette supprimée");
+            }
+          }}
+        >
+          🗑️
         </button>
       </div>
       <details

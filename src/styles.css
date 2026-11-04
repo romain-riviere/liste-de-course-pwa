@@ -1056,3 +1056,15 @@ main > * {
 .nl {
   display: block;
 }
+.del {
+  flex: none;
+  min-width: var(--tap);
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.del:hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--card));
+}
