@@ -1,5 +1,7 @@
 # Mes recettes & courses
 
+[![Netlify Status](https://api.netlify.com/api/v1/badges/5b6d9252-a9b0-4a1b-a9cb-422e914bbfdf/deploy-status)](https://app.netlify.com/projects/liste-de-course-pwa/deploys)
+
 Application web (PWA) en français : créez des recettes, ajoutez leurs ingrédients, choisissez le nombre de personnes de chaque recette et obtenez une liste de courses regroupée par rayon. Fonctionne hors ligne ; les données sont dans le `localStorage` et les recettes peuvent être synchronisées via Netlify Blobs.
 
 Stack : React 19, TypeScript, Vite, `vite-plugin-pwa`, une fonction Netlify pour la synchronisation.
