@@ -1,5 +1,5 @@
 name: Mes recettes & courses
-version: "0.0.1"
+version: "0.0.2"
 slug: liste_de_courses
 description: Recettes et liste de courses triée par rayon (PWA, fonctionne hors ligne)
 url: https://github.com/romain-riviere/liste-de-course-pwa
