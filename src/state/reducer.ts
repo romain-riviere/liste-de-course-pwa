@@ -1,5 +1,5 @@
 import { addIngredient } from "../lib/ingredients";
-import { MAX_PERSONS, normalizeRecipes, splitFree } from "./storage";
+import { MAX_PERSONS } from "./storage";
 import type { AppState, Ingredient, Recipe } from "./types";
 
 export type Action =
@@ -20,7 +20,6 @@ export type Action =
   | { type: "toggleDone"; key: string }
   | { type: "uncheckAll" }
   | { type: "toggleAisle"; id: string }
-  | { type: "remote"; recipes: Recipe[]; updatedAt: number };
 
 const mapRecipe = (s: AppState, id: string, f: (r: Recipe) => Recipe): Recipe[] =>
   s.recipes.map((r) => (r.id === id ? f(r) : r));
@@ -86,17 +85,8 @@ function apply(s: AppState, a: Action): AppState {
       return { ...s, done: {} };
     case "toggleAisle":
       return { ...s, open: { ...s.open, [a.id]: !s.open[a.id] } };
-    case "remote": {
-      // Older remote data may still carry the legacy "free" recipe: keep it out of the list, adopt it only if we have no quick-adds.
-      const { recipes, legacy } = splitFree(normalizeRecipes(a.recipes));
-      return { ...s, recipes, extras: s.extras.length ? s.extras : legacy, updatedAt: a.updatedAt };
-    }
   }
 }
 
-export function reducer(s: AppState, a: Action): AppState {
-  const next = apply(s, a);
-  if (a.type === "remote" || next.recipes === s.recipes) return next;
-  return { ...next, updatedAt: Date.now() };
-}
+export const reducer = apply;
 
