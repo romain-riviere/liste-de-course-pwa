@@ -11,7 +11,7 @@ Stack: React 19 + TypeScript + Vite, `vite-plugin-pwa` for the service worker/ma
 ## Commands
 
 - `npm run dev` — Vite dev server.
-- `npm run build` — `tsc --noEmit` then `vite build` into `dist/` (what Netlify publishes).
+- `npm run build` — `tsc --noEmit` then `vite build` into `dist/` (what the Docker image serves).
 - `npm run preview` — serve the production build locally (use this to test the service worker).
 - `npm run typecheck` — type check only.
 
@@ -42,7 +42,10 @@ src/
 ### State and UI
 All state changes go through `reducer.ts` actions (`useStore().dispatch`). Toasts come from `useStore().notify`; `addIng()` in the store wraps the `addIngredient` action so it can toast (merging an existing ingredient bumps its qty by `step(unit)`; pasta defaults to 250 g, drinks to 1 L). The shopping list is derived: `aggregate(recipes, extras)` merges ingredients of all recipes with `persons > 0` plus the extras (×1) by `norm(name)`, summing `qty × persons` **per unit** (so "200 g + 2 boîte" stay separate). React escapes content, so never use `dangerouslySetInnerHTML` with user input.
 
-### PWA
-`vite-plugin-pwa` (`vite.config.ts`) generates `sw.js` and `manifest.webmanifest` at build time (Workbox precache, `registerType: "autoUpdate"`). Icons live in `public/`. `netlify.toml` builds with `npm run build`, publishes `dist/`, and serves `/sw.js` with `no-cache`.
+### Deployment (Home Assistant add-on)
+- `repository.yaml` + `liste-de-courses/` (`config.yaml`, `CHANGELOG.md`, `DOCS.md`) make the repo an HA add-on repository; `config.yaml` has `image: ghcr.io/romain-riviere/{arch}-liste-de-courses`, ingress on 8099 and direct port 80 → host 8480.
+- Root `Dockerfile` builds with Node then serves `dist/` with nginx (`docker/nginx.conf` + `docker/app.conf`; `sw.js`/manifest/`index.html` are `no-cache`, `/assets/` immutable).
+- **Never edit versions by hand.** `npm run release -- patch|minor|major|x.y.z [--dry-run] [--no-push] [--any-branch]` (`scripts/release.mjs`) bumps `package.json`, `package-lock.json` and `config.yaml` together, updates `liste-de-courses/CHANGELOG.md`, commits, tags `vX.Y.Z` and pushes. The tag triggers `.github/workflows/release.yml`, which refuses mismatched versions, pushes amd64/aarch64 images and creates the GitHub Release. HA shows the update when `config.yaml`'s version on `main` is newer than the installed one. `ci.yml` builds on PRs and `main`.
 
-**Reserved id:** never use `id="nl-badge-frame"` for any element. `src/styles.css` has a rule `#nl-badge-frame{display:none!important}` that hides Netlify's injected "Powered by Netlify" badge iframe, so any element with that id would be hidden too.
+### PWA
+`vite-plugin-pwa` (`vite.config.ts`) generates `sw.js` and `manifest.webmanifest` at build time (Workbox precache, `registerType: "autoUpdate"`). Icons live in `public/`. `base` is `./` so the app works at a site root and behind Home Assistant ingress.

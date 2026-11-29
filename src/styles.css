@@ -375,9 +375,6 @@ nav button.on {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-#nl-badge-frame {
-  display: none !important;
-}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
