@@ -19,9 +19,8 @@ export const splitFree = (rs: Recipe[]): { recipes: Recipe[]; legacy: Recipe["in
 });
 
 export const LS = "courses.v2";
-export const PK = "courses.passcode";
 
-export const emptyState = (): AppState => ({ recipes: [], extras: [], done: {}, open: {}, updatedAt: 0 });
+export const emptyState = (): AppState => ({ recipes: [], extras: [], done: {}, open: {} });
 
 export function loadState(): AppState {
   const base = emptyState();
@@ -30,7 +29,8 @@ export function loadState(): AppState {
     if (o) {
       const { recipes, legacy } = splitFree(normalizeRecipes(o.recipes));
       const extras = Array.isArray(o.extras) ? o.extras : [];
-      return { ...base, ...o, recipes, extras: extras.length ? extras : legacy };
+      const { updatedAt: _legacyStamp, ...rest } = o;
+      return { ...base, ...rest, recipes, extras: extras.length ? extras : legacy };
     }
     const v = JSON.parse(localStorage.getItem("courses.v1") || "null");
     if (v && v.items && v.items.length) {
