@@ -6,7 +6,7 @@ import { SyncDialog } from "./SyncDialog";
 export function Header() {
   const { state, hasPasscode } = useStore();
   const [dlg, setDlg] = useState(false);
-  const all = useMemo(() => aggregate(state.recipes), [state.recipes]);
+  const all = useMemo(() => aggregate(state.recipes, state.extras), [state.recipes, state.extras]);
   const d = all.filter((i) => state.done[i.k]).length;
   return (
     <header>

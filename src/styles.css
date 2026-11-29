@@ -267,16 +267,6 @@ select {
   border-radius: 99px;
   padding: 0 7px;
 }
-.cats {
-  padding: 0;
-  margin-bottom: 10px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding-bottom: 6px;
-}
-.cats .chip {
-  flex: none;
-}
 .sec {
   font-size: 0.85rem;
   color: var(--mut);
@@ -509,22 +499,19 @@ nav button.on {
     font-size: 1.7rem;
   }
   .list {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-    align-items: start;
+    column-count: 2;
+    column-gap: 14px;
   }
-  .list > .rayon,
-  .list > .empty {
-    margin-bottom: 0;
+  .list > .rayon {
+    break-inside: avoid;
   }
   .list > .empty {
-    grid-column: 1/-1;
+    column-span: all;
   }
 }
 @media (min-width: 1100px) {
   .list {
-    grid-template-columns: repeat(3, 1fr);
+    column-count: 3;
   }
 }
 
@@ -993,7 +980,7 @@ nav button:hover:not(.on) span {
   padding: 12px 20px;
 }
 main > * {
-  animation: rise 0.22s ease both;
+  animation: rise 0.22s ease backwards;
 }
 @keyframes rise {
   from {
@@ -1067,4 +1054,158 @@ main > * {
 .del:hover {
   border-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 10%, var(--card));
+}
+
+/* Courses: recipes in list + recipe picker */
+.menu {
+  margin: 0 0 12px;
+}
+.menu .sec {
+  margin: 0 0 6px 4px;
+}
+.mrow,
+.prow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.mname,
+.pname {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pname small {
+  color: var(--mut);
+  font-weight: 400;
+}
+.mrow .stepper,
+.prow .stepper {
+  flex: none;
+  min-width: 0;
+}
+.picker {
+  max-height: 55vh;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+.dlg:has(.picker) {
+  width: min(94vw, 480px);
+}
+.tools button.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--card));
+}
+.tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Shopping rows: quantity controls stay on one line */
+.row:has(.qctl) {
+  flex-wrap: wrap;
+}
+.row .nm {
+  flex: 1 1 130px;
+}
+.qctl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.qo {
+  font-weight: 700;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.qin {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.qin:focus-within {
+  border-color: var(--pri);
+}
+.qin .qi,
+.qin .ui {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  min-height: 40px;
+  box-shadow: none;
+}
+.qin .qi {
+  width: 64px;
+  text-align: right;
+  font-weight: 700;
+}
+.qin .ui {
+  width: auto;
+  min-width: 82px;
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 520px) {
+  .row:has(.qctl) .qctl {
+    order: 5;
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    padding: 0 0 6px 48px;
+  }
+  .row:has(.qctl) .x {
+    margin-left: auto;
+  }
+}
+
+/* Compact shopping list: less vertical space between and inside aisles */
+.list .rayon {
+  margin-bottom: 8px;
+}
+.list .rh {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.list .row {
+  min-height: 0;
+  padding: 3px 14px;
+  gap: 10px;
+}
+.list .chk {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.list .row .nm {
+  min-height: 38px;
+  padding: 2px 0;
+}
+.list .row .x {
+  width: 36px;
+  height: 36px;
+}
+.list .qin .qi,
+.list .qin .ui {
+  min-height: 36px;
+}
+@media (min-width: 760px) {
+  .list .row {
+    padding: 3px 16px;
+  }
+  .list .chk {
+    width: 30px;
+    height: 30px;
+  }
 }

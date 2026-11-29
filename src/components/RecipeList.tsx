@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { T, em, tagValue } from "../data/tags";
 import { newId, norm } from "../lib/text";
-import { MAX_PERSONS } from "../state/storage";
 import { useStore } from "../state/store";
+import { Stepper } from "./Stepper";
 
 export function RecipeList({
   onOpen,
@@ -88,50 +88,11 @@ export function RecipeList({
                 </div>
               )}
               <div className="rf">
-                <div
-                  className={"stepper" + (r.persons > 0 ? " on" : "")}
-                  role="group"
-                  aria-label={"Nombre de personnes : " + (r.name || "recette")}
-                >
-                  <button
-                    className="stp"
-                    aria-label="Moins de personnes"
-                    disabled={r.persons <= 0}
-                    onClick={() =>
-                      dispatch({
-                        type: "setPersons",
-                        id: r.id,
-                        persons: r.persons - 1,
-                      })
-                    }
-                  >
-                    −
-                  </button>
-                  <span className="stv" aria-live="polite">
-                    {r.persons > 0 ? (
-                      <>
-                        <b>{r.persons}</b>{" "}
-                        <span>{r.persons > 1 ? "personnes" : "personne"}</span>
-                      </>
-                    ) : (
-                      <span>Pas au menu</span>
-                    )}
-                  </span>
-                  <button
-                    className="stp"
-                    aria-label="Plus de personnes"
-                    disabled={r.persons >= MAX_PERSONS}
-                    onClick={() =>
-                      dispatch({
-                        type: "setPersons",
-                        id: r.id,
-                        persons: r.persons + 1,
-                      })
-                    }
-                  >
-                    +
-                  </button>
-                </div>
+                <Stepper
+                  value={r.persons}
+                  label={"Nombre de personnes : " + (r.name || "recette")}
+                  onChange={(n) => dispatch({ type: "setPersons", id: r.id, persons: n })}
+                />
               </div>
             </div>
           ))

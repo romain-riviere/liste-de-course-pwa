@@ -13,6 +13,7 @@ interface Ctx {
   hasPasscode: boolean;
   configureSync: (code: string | null) => Promise<void>;
   addIng: (recipeId: string, name: string, e?: string | null, a?: string | null) => void;
+  addExtra: (name: string, e?: string | null, a?: string | null) => void;
 }
 
 const StoreCtx = createContext<Ctx>(null!);
@@ -94,5 +95,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "addIngredient", id, name, e, a });
   }, [notify]);
 
-  return <StoreCtx.Provider value={{ state, dispatch, toast, notify, hasPasscode, configureSync, addIng }}>{children}</StoreCtx.Provider>;
+  const addExtra = useCallback((name: string, e?: string | null, a?: string | null) => {
+    const res = addIngredient(stateRef.current.extras, name, e, a);
+    if (!res) return;
+    notify(res.msg);
+    dispatch({ type: "addExtra", name, e, a });
+  }, [notify]);
+
+  return <StoreCtx.Provider value={{ state, dispatch, toast, notify, hasPasscode, configureSync, addIng, addExtra }}>{children}</StoreCtx.Provider>;
 }

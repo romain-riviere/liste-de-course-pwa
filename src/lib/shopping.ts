@@ -8,16 +8,18 @@ export interface AggItem {
   rs: string[];
 }
 
-export function aggregate(recipes: AppState["recipes"]): AggItem[] {
+export const EXTRAS_LABEL = "Ajouts rapides";
+
+export function aggregate(recipes: AppState["recipes"], extras: Ingredient[] = []): AggItem[] {
   const m: Record<string, AggItem> = {};
-  recipes.filter((r) => r.persons > 0).forEach((r) =>
-    r.ings.forEach((i: Ingredient) => {
-      const k = norm(i.name);
-      const o = (m[k] ||= { k, name: i.name, e: i.e, a: i.a, u: {}, rs: [] });
-      o.u[i.unit] = (o.u[i.unit] || 0) + i.qty * r.persons;
-      if (!o.rs.includes(r.name)) o.rs.push(r.name);
-    }),
-  );
+  const add = (i: Ingredient, n: number, from: string) => {
+    const k = norm(i.name);
+    const o = (m[k] ||= { k, name: i.name, e: i.e, a: i.a, u: {}, rs: [] });
+    o.u[i.unit] = (o.u[i.unit] || 0) + i.qty * n;
+    if (!o.rs.includes(from)) o.rs.push(from);
+  };
+  recipes.filter((r) => r.persons > 0).forEach((r) => r.ings.forEach((i) => add(i, r.persons, r.name)));
+  extras.forEach((i) => add(i, 1, EXTRAS_LABEL));
   return Object.values(m);
 }
 

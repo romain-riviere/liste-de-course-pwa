@@ -1,9 +1,7 @@
 import { useRef, useState } from "react";
-import { AISLES, aisleOf } from "../data/aisles";
 import { T, U, em, tagValue } from "../data/tags";
-import { search } from "../lib/search";
-import { norm, searchKey } from "../lib/text";
 import { IngredientAdd } from "./QuickAdd";
+import { QtyInput } from "./QtyInput";
 import { useStore } from "../state/store";
 
 export function RecipeEditor({
@@ -17,21 +15,11 @@ export function RecipeEditor({
 }) {
   const { state, dispatch, addIng, notify } = useStore();
   const r = state.recipes.find((x) => x.id === id);
-  const [group, setGroup] = useState("fl");
   const [q, setQ] = useState("");
   const [tagsOpen, setTagsOpen] = useState(isNew);
   const nameRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLInputElement>(null);
   if (!r) return null;
-
-  const nq = searchKey(q);
-  const items = nq
-    ? search(q, 60)
-    : aisleOf(group).i.map((s) => {
-        const k = s.indexOf(" ");
-        return { e: s.slice(0, k), n: s.slice(k + 1) };
-      });
-  const has = (n: string) => r.ings.some((i) => norm(i.name) === norm(n));
 
   return (
     <>
@@ -182,74 +170,6 @@ export function RecipeEditor({
         label="Ingrédient"
         onAdd={(n, a, e) => addIng(id, n, e ?? null, a)}
       />
-      <div className="chips cats">
-        {AISLES.filter((a) => a.i.length).map((a) => (
-          <button
-            key={a.id}
-            className={"chip" + (a.id === group ? " in" : "")}
-            onClick={() => {
-              setGroup(a.id);
-              setQ("");
-            }}
-          >
-            {a.e} {a.n}
-          </button>
-        ))}
-      </div>
-      <div className="rayon">
-        <div className="chips" style={{ paddingTop: 14 }}>
-          {items.map((p) => (
-            <button
-              key={p.e + p.n}
-              className={"chip" + (has(p.n) ? " in" : "")}
-              onClick={() => addIng(id, p.n, p.e)}
-            >
-              {p.e} {p.n}
-            </button>
-          ))}
-          {q && !items.some((p) => searchKey(p.n) === nq) && (
-            <button
-              className="chip"
-              onClick={() => {
-                addIng(id, q.trim(), null, null);
-                setQ("");
-              }}
-            >
-              ➕ Ajouter « {q.trim()} »
-            </button>
-          )}
-        </div>
-      </div>
     </>
-  );
-}
-
-function QtyInput({
-  value,
-  label,
-  onCommit,
-}: {
-  value: number;
-  label: string;
-  onCommit: (n: number) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <input
-      className="qi"
-      type="number"
-      inputMode="decimal"
-      min="0"
-      step="any"
-      aria-label={label}
-      value={draft ?? String(value)}
-      onChange={(e) => {
-        setDraft(e.target.value);
-        onCommit(
-          Math.max(0, parseFloat(e.target.value.replace(",", ".")) || 0),
-        );
-      }}
-      onBlur={() => setDraft(null)}
-    />
   );
 }

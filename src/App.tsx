@@ -9,7 +9,7 @@ import { useStore } from "./state/store";
 
 export default function App() {
   const { state, dispatch, notify } = useStore();
-  const [view, setView] = useState<View>("rec");
+  const [view, setView] = useState<View>("crs");
   const [edit, setEdit] = useState<{ id: string; isNew: boolean } | null>(null);
 
   useEffect(() => {
