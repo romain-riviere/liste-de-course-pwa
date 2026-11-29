@@ -1,0 +1,21 @@
+name: Mes recettes & courses
+version: "0.0.0"
+slug: liste_de_courses
+description: Recettes et liste de courses triée par rayon (PWA, fonctionne hors ligne)
+url: https://github.com/romain-riviere/liste-de-course-pwa
+arch:
+  - amd64
+  - aarch64
+# Prebuilt images pushed by .github/workflows/release.yml (tag = version above)
+image: ghcr.io/romain-riviere/{arch}-liste-de-courses
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:cart-outline
+panel_title: Courses
+ports:
+  80/tcp: 8480
+ports_description:
+  80/tcp: Accès direct (HTTP) — à publier en HTTPS avec Tailscale Serve/Funnel

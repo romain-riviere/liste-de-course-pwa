@@ -1,0 +1,56 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+  packages: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          addon=$(grep -m1 '^version:' liste-de-courses/config.yaml | sed -E 's/version: *"?([^"]*)"?/\1/')
+          [ "$version" = "$pkg" ] && [ "$version" = "$addon" ] || { echo "Version mismatch: tag=$version package.json=$pkg config.yaml=$addon"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, platform: linux/amd64 }
+          - { arch: aarch64, platform: linux/arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: owner
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.arch }}-liste-de-courses:${{ needs.check.outputs.version }}
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.arch }}-liste-de-courses:latest
+  github-release:
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file <(awk -v v="${{ needs.check.outputs.version }}" '$0 ~ "^## "v" " {f=1; next} /^## /{f=0} f' liste-de-courses/CHANGELOG.md)
