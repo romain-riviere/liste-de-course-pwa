@@ -11,7 +11,14 @@ appareils apparaissent en quelques secondes. Seul l'état replié des rayons res
 
 - **Hors ligne** : l'app continue de fonctionner sur la dernière copie connue ; les modifications
   sont mises en attente (« Hors ligne · N en attente ») et envoyées au retour de la connexion.
-- **Sauvegardes** : `/data` fait partie des sauvegardes Home Assistant de l'add-on.
+- **Mises à jour** : la base est conservée (le dossier `/data` survit au remplacement du conteneur).
+  Si une nouvelle version modifie la structure de la base, une copie `courses.db.v<N>-<date>.bak`
+  est faite dans `/data` avant la migration (les 3 dernières sont gardées).
+- **Sauvegardes** : `/data` fait partie des sauvegardes Home Assistant de l'add-on. L'add-on est
+  brièvement arrêté pendant la sauvegarde pour copier une base cohérente. Pour revenir à une
+  version précédente, restaurez la sauvegarde prise avant la mise à jour (cochez « Sauvegarder
+  avant la mise à jour ») : une version plus ancienne refuse de démarrer sur une base plus récente.
+- **Désinstallation** : supprime `/data`, donc toutes les données. Faites une sauvegarde avant.
 - **Première mise à jour** : les données déjà présentes dans un navigateur (ancienne version
   sans base) sont envoyées au serveur à la première ouverture ; si la base contient déjà des
   données, seules les recettes inconnues sont ajoutées.

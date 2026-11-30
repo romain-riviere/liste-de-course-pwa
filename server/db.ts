@@ -5,6 +5,7 @@ import { norm } from "../src/lib/text";
 import { emptyShared, isEmptyShared, parseShared, toShared } from "../src/state/model";
 import { reducer, type Action } from "../src/state/reducer";
 import type { Shared } from "../src/state/types";
+import { migrate } from "./migrations";
 
 export interface Snapshot { version: number; state: Shared }
 
@@ -13,21 +14,13 @@ const KEEP_OPS = 5000; // applied op ids remembered for de-duplication of retrie
 export function openDb(file: string) {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
-    CREATE TABLE IF NOT EXISTS state (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      version INTEGER NOT NULL,
-      json TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS ops (
-      id TEXT PRIMARY KEY,
-      version INTEGER NOT NULL,
-      action TEXT NOT NULL,
-      at INTEGER NOT NULL
-    );
-  `);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+  try {
+    migrate(db, file);
+  } catch (e) {
+    db.close();
+    throw e;
+  }
 
   const selState = db.prepare("SELECT version, json FROM state WHERE id = 1");
   const upsState = db.prepare(
