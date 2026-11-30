@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { T, U, em, tagValue } from "../data/tags";
 import { IngredientAdd } from "./QuickAdd";
 import { QtyInput } from "./QtyInput";
+import { norm } from "../lib/text";
 import { useStore } from "../state/store";
 
 export function RecipeEditor({
@@ -122,7 +123,7 @@ export function RecipeEditor({
                   dispatch({
                     type: "setIngredient",
                     id,
-                    index: n,
+                    key: norm(i.name),
                     patch: { qty },
                   })
                 }
@@ -135,7 +136,7 @@ export function RecipeEditor({
                   dispatch({
                     type: "setIngredient",
                     id,
-                    index: n,
+                    key: norm(i.name),
                     patch: { unit: e.target.value },
                   })
                 }
@@ -150,7 +151,7 @@ export function RecipeEditor({
                 className="x"
                 aria-label="Retirer"
                 onClick={() =>
-                  dispatch({ type: "removeIngredient", id, index: n })
+                  dispatch({ type: "removeIngredient", id, key: norm(i.name) })
                 }
               >
                 ✕

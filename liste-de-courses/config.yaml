@@ -10,6 +10,8 @@ arch:
 image: ghcr.io/romain-riviere/{arch}-liste-de-courses
 init: false
 startup: application
+# Stop the add-on during HA backups so the SQLite file in /data is copied in a consistent state.
+backup: cold
 boot: auto
 ingress: true
 ingress_port: 8099

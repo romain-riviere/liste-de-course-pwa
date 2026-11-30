@@ -4,6 +4,9 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   base: "./", // relative paths: works at the site root and behind Home Assistant ingress
+  // `npm run dev:server` runs the API on :3000 (see server/index.ts)
+  server: { proxy: { "/api": "http://localhost:3000" } },
+  preview: { proxy: { "/api": "http://localhost:3000" } },
   plugins: [
     react(),
     VitePWA({
@@ -27,6 +30,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "index.html",
+        navigateFallbackDenylist: [/\/api\//], // the shared database API is never served from cache
         cleanupOutdatedCaches: true,
       },
     }),
