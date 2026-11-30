@@ -1,12 +1,12 @@
 # Mes recettes & courses
 
-Application web (PWA) en français : créez des recettes, ajoutez leurs ingrédients, choisissez le nombre de personnes de chaque recette et obtenez une liste de courses regroupée par rayon. Fonctionne hors ligne ; les données sont dans le `localStorage`.
+Application web (PWA) en français : créez des recettes, ajoutez leurs ingrédients, choisissez le nombre de personnes de chaque recette et obtenez une liste de courses regroupée par rayon. Les données sont partagées entre tous les appareils via une base SQLite côté serveur (petit serveur Node intégré) ; l'app fonctionne aussi hors ligne et se resynchronise au retour de la connexion.
 
 Stack : React 19, TypeScript, Vite, `vite-plugin-pwa`.
 
 ## Prérequis
 
-- Node.js >= 22.12.0
+- Node.js >= 22.13.0 (pour `node:sqlite`)
 - npm
 
 ## Installation
@@ -18,10 +18,11 @@ npm install
 ## Développement
 
 ```sh
-npm run dev
+npm run dev:server   # API + base SQLite sur http://localhost:3000 (fichier data/courses.db)
+npm run dev          # Vite sur http://localhost:5173, /api est relayé vers :3000
 ```
 
-Lance le serveur Vite (http://localhost:5173). Le service worker n'est pas actif de façon fiable en mode dev.
+Le service worker n'est pas actif de façon fiable en mode dev.
 
 ## Build
 
@@ -29,13 +30,11 @@ Lance le serveur Vite (http://localhost:5173). Le service worker n'est pas actif
 npm run build
 ```
 
-Vérifie les types (`tsc --noEmit`) puis génère le site dans `dist/`, avec le service worker et le manifeste.
-
-Le résultat est servi par nginx dans l'image Docker de l'add-on Home Assistant (voir ci-dessous).
+Vérifie les types, génère le site dans `dist/` (avec le service worker et le manifeste) et le serveur dans `dist-server/`. `npm start` lance le serveur, qui sert `dist/` et l'API ; c'est ce que fait l'image Docker de l'add-on Home Assistant (voir ci-dessous).
 
 ## Déploiement (add-on Home Assistant)
 
-Le dépôt est aussi un dépôt d'add-ons Home Assistant (`repository.yaml` + `liste-de-courses/`). L'image Docker (`Dockerfile`, build Node puis nginx) est publiée sur GHCR pour `amd64` et `aarch64` à chaque release.
+Le dépôt est aussi un dépôt d'add-ons Home Assistant (`repository.yaml` + `liste-de-courses/`). L'image Docker (`Dockerfile` : build Node, puis le serveur Node qui sert l'app et la base SQLite dans `/data`) est publiée sur GHCR pour `amd64` et `aarch64` à chaque release.
 
 ### Installation (une fois)
 1. Rendre les paquets GHCR `amd64-liste-de-courses` et `aarch64-liste-de-courses` **publics** (GitHub > Packages > Package settings), sinon HA ne peut pas les télécharger.
@@ -53,7 +52,7 @@ HTTPS est nécessaire pour installer la PWA sur un téléphone. Avec l'add-on Ta
 ```sh
 tailscale funnel --bg --https=8443 http://localhost:8480
 ```
-L'URL `https://<hôte>.<tailnet>.ts.net:8443` est alors publique (Funnel n'accepte que les ports 443, 8443 et 10000) ; `tailscale serve` à la place de `funnel` la limite à votre tailnet. L'app ne contient que des fichiers statiques (les données restent dans chaque navigateur). Cette commande n'a pas été testée ici : la commande exacte dépend de la façon dont l'add-on Tailscale expose le CLI.
+L'URL `https://<hôte>.<tailnet>.ts.net:8443` est alors publique (Funnel n'accepte que les ports 443, 8443 et 10000) ; `tailscale serve` à la place de `funnel` la limite à votre tailnet. **Attention** : l'app n'a pas de comptes et ses données sont partagées ; avec Funnel, toute personne qui connaît l'URL peut lire et modifier vos recettes et votre liste. Préférez `tailscale serve`. Cette commande n'a pas été testée ici : la commande exacte dépend de la façon dont l'add-on Tailscale expose le CLI.
 
 ## Tester
 

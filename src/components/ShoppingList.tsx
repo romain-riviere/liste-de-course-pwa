@@ -56,12 +56,12 @@ export function ShoppingList() {
               <span>{a.e}</span>{a.n}<span className="n">{left ? left + " à prendre" : "✓ terminé"} {open ? "▾" : "▸"}</span>
             </button>
             {open && its.map((i) => {
-              const fi = state.extras.findIndex((x) => norm(x.name) === i.k);
-              const fing = fi >= 0 ? state.extras[fi] : null;
+              const fing = state.extras.find((x) => norm(x.name) === i.k) ?? null;
+              const toggle = () => dispatch({ type: "setDone", key: i.k, done: !state.done[i.k] });
               return (
               <div className={"row" + (state.done[i.k] ? " done" : "")} key={i.k}>
-                <button className="chk" aria-label={"Cocher " + i.name} onClick={() => dispatch({ type: "toggleDone", key: i.k })}>✓</button>
-                <button className="nm" onClick={() => dispatch({ type: "toggleDone", key: i.k })}><span className="nl"><span className="em">{i.e}</span> {i.name}</span><small>{i.rs.join(", ")}</small></button>
+                <button className="chk" aria-label={"Cocher " + i.name} onClick={toggle}>✓</button>
+                <button className="nm" onClick={toggle}><span className="nl"><span className="em">{i.e}</span> {i.name}</span><small>{i.rs.join(", ")}</small></button>
                 {fing ? (
                   <div className="qctl">
                     {others[i.k] && <span className="qo">{others[i.k]} +</span>}
@@ -69,13 +69,13 @@ export function ShoppingList() {
                       <QtyInput
                         value={fing.qty}
                         label={"Quantité : " + fing.name}
-                        onCommit={(qty) => dispatch({ type: "setExtra", index: fi, patch: { qty } })}
+                        onCommit={(qty) => dispatch({ type: "setExtra", key: i.k, patch: { qty } })}
                       />
                       <select
                         className="ui"
                         value={fing.unit}
                         aria-label={"Unité : " + fing.name}
-                        onChange={(e) => dispatch({ type: "setExtra", index: fi, patch: { unit: e.target.value } })}
+                        onChange={(e) => dispatch({ type: "setExtra", key: i.k, patch: { unit: e.target.value } })}
                       >
                         {U.map((u) => <option key={u} value={u}>{u || "unité"}</option>)}
                       </select>
@@ -84,7 +84,7 @@ export function ShoppingList() {
                 ) : (
                   <span className="qt">{qtxt(i)}</span>
                 )}
-                {fing && <button className="x" aria-label={"Retirer " + fing.name} title="Retirer" onClick={() => dispatch({ type: "removeExtra", index: fi })}>✕</button>}
+                {fing && <button className="x" aria-label={"Retirer " + fing.name} title="Retirer" onClick={() => dispatch({ type: "removeExtra", key: i.k })}>✕</button>}
               </div>
               );
             })}
