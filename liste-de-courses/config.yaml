@@ -15,6 +15,7 @@ ingress: true
 ingress_port: 8099
 panel_icon: mdi:cart-outline
 panel_title: Courses
+webui: "http://[HOST]:[PORT:80]"
 ports:
   80/tcp: 8480
 ports_description:
